@@ -1,0 +1,102 @@
+:root {
+  /* Broadcast Monitor Charcoal & Zone Ramp */
+  --bg-well: #090a0d;
+  --bg-console: #111317;
+  --bg-panel: #171a20;
+  --bg-elevated: #1d2129;
+  --bg-hover: #242933;
+  --bg-input: #0d0f13;
+
+  /* Hairline Rules */
+  --border-subtle: #232730;
+  --border-strong: #323846;
+
+  /* Ink Hierarchy */
+  --text-primary: #eef0f4;
+  --text-secondary: #a2aab8;
+  --text-muted: #788192;
+
+  /* Semantic Accents */
+  --accent-amber: #e5a93c;
+  --accent-amber-hover: #f0b952;
+  --accent-amber-ink: #14110b;
+  --accent-amber-dim: rgba(229, 169, 60, 0.14);
+
+  --status-jade: #2fa883;
+  --status-jade-dim: rgba(47, 168, 131, 0.16);
+
+  --status-cinnabar: #d94b43;
+  --status-cinnabar-dim: rgba(217, 75, 67, 0.16);
+
+  --status-cyan: #38bdf8;
+  --status-cyan-dim: rgba(56, 189, 248, 0.14);
+
+  /* Typography */
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout & Density */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-popover: 0 12px 28px rgba(0, 0, 0, 0.55);
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--bg-well);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--accent-amber);
+}
+
+::selection {
+  background: rgba(229, 169, 60, 0.28);
+  color: var(--text-primary);
+}
+
+/* Custom Console Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-well);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b303c;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4454;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
