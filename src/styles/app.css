@@ -143,7 +143,7 @@
 
 .mode-tab:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(24, 22, 20, 0.04);
 }
 
 .mode-tab[aria-selected='true'] {
@@ -220,7 +220,7 @@
 
 .btn:hover:not(:disabled) {
   background: var(--bg-hover);
-  border-color: #464e61;
+  border-color: #9e9482;
 }
 
 .btn:active:not(:disabled) {
@@ -246,18 +246,18 @@
 .btn-copied {
   background: var(--status-jade);
   border-color: var(--status-jade);
-  color: #071913;
+  color: #ffffff;
 }
 
 .btn-copied:hover:not(:disabled) {
-  background: #37ba92;
-  border-color: #37ba92;
+  background: #116249;
+  border-color: #116249;
 }
 
 .btn-danger {
   background: transparent;
-  border-color: rgba(217, 75, 67, 0.4);
-  color: #f2827c;
+  border-color: rgba(185, 43, 39, 0.4);
+  color: var(--status-cinnabar);
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -386,7 +386,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--bg-console);
 }
 
 .pane-title {
@@ -437,9 +437,9 @@
 }
 
 .shot-item.is-active {
-  background: #1f242e;
+  background: #fff8ee;
   border-color: var(--accent-amber);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 3px 10px rgba(24, 22, 20, 0.08);
 }
 
 .shot-item-top {
@@ -514,8 +514,8 @@
 
 .copy-flag.is-done {
   background: var(--status-jade-dim);
-  color: #5ee3b8;
-  border-color: rgba(47, 168, 131, 0.45);
+  color: var(--status-jade);
+  border-color: rgba(21, 122, 91, 0.4);
 }
 
 /* Framing Monitor Preview */
@@ -530,7 +530,7 @@
 }
 
 .aspect-frame-box {
-  background: #141820;
+  background: #fbfaf7;
   border: 1px solid var(--border-strong);
   border-radius: 3px;
   position: relative;
@@ -565,7 +565,7 @@
 .safe-guide-grid {
   position: absolute;
   inset: 6px;
-  border: 1px dashed rgba(229, 169, 60, 0.35);
+  border: 1px dashed rgba(180, 83, 9, 0.45);
   pointer-events: none;
 }
 
@@ -826,13 +826,13 @@
 .banner-notice.is-error {
   border-color: var(--status-cinnabar);
   background: var(--status-cinnabar-dim);
-  color: #f8b4b0;
+  color: #7f1d1d;
 }
 
 .banner-notice.is-success {
   border-color: var(--status-jade);
   background: var(--status-jade-dim);
-  color: #a9f0d8;
+  color: #0f513c;
 }
 
 .empty-state {
@@ -852,7 +852,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(5, 6, 8, 0.78);
+  background: rgba(24, 22, 20, 0.45);
   display: grid;
   place-items: center;
   padding: 16px;

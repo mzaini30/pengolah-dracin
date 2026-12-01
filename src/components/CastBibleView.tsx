@@ -238,7 +238,7 @@ export function CastBibleView({ characters, onChange }: CastBibleViewProps) {
                             borderRadius: '50%',
                             border:
                               char.ribbonColor === hex
-                                ? '2px solid #fff'
+                                ? '2px solid var(--text-primary)'
                                 : '1px solid var(--border-strong)',
                             backgroundColor: hex,
                             cursor: 'pointer',
