@@ -113,19 +113,28 @@ export interface Shot {
   status: ShotStatus;
 }
 
+export interface Episode {
+  id: string;
+  episodeNumber: number;
+  title: string;
+  notes: string;
+  rawScript: string;
+  shots: Shot[];
+  updatedAt: string;
+}
+
 export interface DracinProject {
   id: string;
   title: string;
-  episodeLabel: string;
+  synopsis: string;
   genre: GenrePresetId;
   visualStyle: VisualStyleId;
   aspectRatio: AspectRatio;
   imageTarget: ImageTargetId;
   videoTarget: VideoTargetId;
-  rawScript: string;
   characters: Character[];
   locations: LocationSet[];
-  shots: Shot[];
+  episodes: Episode[];
   updatedAt: string;
 }
 

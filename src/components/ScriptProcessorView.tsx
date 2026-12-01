@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FileText, Sparkles, Wand2 } from 'lucide-react';
-import type { ByokConfig, DracinProject, Shot } from '../types/dracin';
+import type { ByokConfig, DracinProject, Episode, Shot } from '../types/dracin';
 import {
   enhanceScriptWithByok,
   parseIndonesianScriptToShots,
@@ -8,41 +8,34 @@ import {
 
 interface ScriptProcessorViewProps {
   project: DracinProject;
+  episode: Episode;
   byokConfig: ByokConfig;
-  onUpdateProject: (patch: Partial<DracinProject>) => void;
+  onUpdateEpisode: (patch: Partial<Episode>) => void;
   onApplyShots: (shots: Shot[], mode: 'replace' | 'append') => void;
   onOpenByok: () => void;
 }
 
 const SCRIPT_TEMPLATES = [
   {
-    label: 'CEO Bela Istri di Gala',
+    label: 'Contoh: CEO Gala',
     text: `[ADEGAN 1 - Aula Pesta Hotel]
 Lin Yue berdiri terpojok sambil memegang kontrak pernikahan, gaun malam putihnya basah terkena anggur merah.
 Su Wan menampar wajah Lin Yue di depan tamu VIP. Su Wan: "Perempuan murahan sepertimu tidak pantas menginjakkan kaki di pesta ini!"
-Pintu aula terbuka, Gu Chen masuk dengan jas hitam dan tatapan dingin menghentikan semua orang.
-Gu Chen berdiri melindungi Lin Yue lalu mengeluarkan kartu hitam VIP di atas meja. Gu Chen: "Mulai hari ini, dialah nyonya pemilik gedung ini."`,
+Pintu aula terbuka, Gu Chen melangkah masuk dengan jas hitam dan tatapan dingin menghentikan semua orang.`,
   },
   {
-    label: 'Istana: Jebakan Teh Beracun',
+    label: 'Contoh: Istana Hujan',
     text: `[ADEGAN 1 - Paviliun Lentera Merah]
 Selir Mei berlutut di lantai batu di tengah hujan deras sambil menggenggam segel giok patah.
-Permaisuri Zhou berdiri di balik payung sutra merah dengan senyum licik. Permaisuri Zhou: "Tidak ada yang akan mempercayaimu di istana ini."
-Selir Mei menatap tajam dengan air mata tertahan, lalu menunjukkan surat rahasia kaisar dari balik lengan hanfu sutra.`,
-  },
-  {
-    label: 'Xianxia: Bangkit di Puncak Tebing',
-    text: `[ADEGAN 1 - Tebing Sekte Awan]
-Xiao Ming berlutut dengan luka darah di bibir saat jubah putihnya berkibar diterpa badai kabut.
-Tetua sekte menghunus pedang hendak menghabisi Xiao Ming di depan para murid.
-Tiba-tiba aura pedang biru raksasa meledak dari tubuh Xiao Ming membelah awan langit. Xiao Ming: "Tiga ratus tahun penghinaan, hari ini berakhir!"`,
+Permaisuri Zhou berdiri di balik payung sutra merah dengan senyum licik. Permaisuri Zhou: "Tidak ada yang akan mempercayaimu di istana ini."`,
   },
 ];
 
 export function ScriptProcessorView({
   project,
+  episode,
   byokConfig,
-  onUpdateProject,
+  onUpdateEpisode,
   onApplyShots,
   onOpenByok,
 }: ScriptProcessorViewProps) {
@@ -53,9 +46,9 @@ export function ScriptProcessorView({
   const [isAiLoading, setIsAiLoading] = useState(false);
 
   const handleLocalParse = (mode: 'replace' | 'append') => {
-    const startIdx = mode === 'append' ? project.shots.length + 1 : 1;
+    const startIdx = mode === 'append' ? episode.shots.length + 1 : 1;
     const generated = parseIndonesianScriptToShots(
-      project.rawScript,
+      episode.rawScript,
       project.characters,
       project.locations,
       startIdx,
@@ -63,14 +56,14 @@ export function ScriptProcessorView({
     if (generated.length === 0) {
       setStatusMsg({
         type: 'error',
-        text: 'Naskah masih kosong. Tulis atau tempel sinopsis/dialog terlebih dahulu.',
+        text: 'Naskah episode masih kosong. Tulis atau tempel sinopsis/dialog terlebih dahulu.',
       });
       return;
     }
     onApplyShots(generated, mode);
     setStatusMsg({
       type: 'success',
-      text: `${generated.length} shot berhasil dipecah dari naskah dan otomatis dikaitkan ke Bible Karakter & Lokasi.`,
+      text: `${generated.length} shot berhasil dipecah ke EP ${String(episode.episodeNumber).padStart(2, '0')} dan otomatis dikaitkan ke Bible Karakter & Lokasi project.`,
     });
   };
 
@@ -82,11 +75,15 @@ export function ScriptProcessorView({
     setIsAiLoading(true);
     setStatusMsg(null);
     try {
-      const items = await enhanceScriptWithByok(project, byokConfig);
+      const items = await enhanceScriptWithByok(
+        project,
+        episode.rawScript,
+        byokConfig,
+      );
       if (!Array.isArray(items) || items.length === 0) {
         throw new Error('Respons AI tidak menghasilkan daftar shot.');
       }
-      const startIdx = mode === 'append' ? project.shots.length + 1 : 1;
+      const startIdx = mode === 'append' ? episode.shots.length + 1 : 1;
       const mapped: Shot[] = items.map((item, idx) => {
         const num = startIdx + idx;
         return {
@@ -136,15 +133,19 @@ export function ScriptProcessorView({
     }
   };
 
+  const epTag = `EP ${String(episode.episodeNumber).padStart(2, '0')}`;
+
   return (
     <div className="page-container">
       <div className="section-header">
         <div>
-          <h1 className="section-heading">Pengolah Naskah &amp; Sinopsis Dracin</h1>
+          <h1 className="section-heading">
+            Pengolah Naskah — {epTag} ({episode.title})
+          </h1>
           <p className="section-desc">
-            Tempel sinopsis novel, ringkasan episode, atau dialog Bahasa Indonesia. Mesin pemecah
-            adegan otomatis mendeteksi karakter dari Bible, menebak framing kamera, dan membuat
-            daftar shot siap kompilasi.
+            Tulis atau tempel naskah untuk episode ini. Pemecah adegan otomatis memakai Bible
+            Karakter &amp; Set Lokasi milik project <strong>{project.title}</strong> agar tetap
+            konsisten di semua episode.
           </p>
         </div>
         <div className="chip-wrap">
@@ -153,10 +154,10 @@ export function ScriptProcessorView({
               key={tpl.label}
               type="button"
               className="btn btn-sm"
-              onClick={() => onUpdateProject({ rawScript: tpl.text })}
+              onClick={() => onUpdateEpisode({ rawScript: tpl.text })}
             >
               <FileText size={13} />
-              Isi Contoh: {tpl.label}
+              {tpl.label}
             </button>
           ))}
         </div>
@@ -183,34 +184,34 @@ export function ScriptProcessorView({
       <div className="surface-panel">
         <div className="form-row-2">
           <div className="field">
-            <label className="field-label" htmlFor="proj-title">
-              Judul Seri / Dracin
+            <label className="field-label" htmlFor="ep-title-input">
+              Judul {epTag}
             </label>
             <input
-              id="proj-title"
+              id="ep-title-input"
               className="input"
-              value={project.title}
-              onChange={(e) => onUpdateProject({ title: e.target.value })}
-              placeholder="Contoh: CEO Dingin & Pengantin Pengganti"
+              value={episode.title}
+              onChange={(e) => onUpdateEpisode({ title: e.target.value })}
+              placeholder="Contoh: Tamparan di Gala Amal"
             />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="proj-ep">
-              Label Episode / Bagian
+            <label className="field-label" htmlFor="ep-notes-input">
+              Catatan Sambungan / Cliffhanger
             </label>
             <input
-              id="proj-ep"
+              id="ep-notes-input"
               className="input"
-              value={project.episodeLabel}
-              onChange={(e) => onUpdateProject({ episodeLabel: e.target.value })}
-              placeholder="Contoh: EP 01 — Tamparan di Gala Amal"
+              value={episode.notes}
+              onChange={(e) => onUpdateEpisode({ notes: e.target.value })}
+              placeholder="Catatan kesinambungan dengan episode sebelumnya..."
             />
           </div>
         </div>
 
         <div className="field">
           <label className="field-label" htmlFor="raw-script">
-            <span>Naskah / Sinopsis / Dialog (Bahasa Indonesia)</span>
+            <span>Naskah / Sinopsis / Dialog {epTag} (Bahasa Indonesia)</span>
             <span className="field-hint">
               Gunakan [ADEGAN 1 - Nama Tempat] untuk memisah babak &amp; Nama: &quot;Dialog&quot;
               untuk ucapan.
@@ -220,9 +221,9 @@ export function ScriptProcessorView({
             id="raw-script"
             className="textarea"
             style={{ minHeight: '230px' }}
-            value={project.rawScript}
-            onChange={(e) => onUpdateProject({ rawScript: e.target.value })}
-            placeholder="Tempel cerita atau skrip dracin per baris..."
+            value={episode.rawScript}
+            onChange={(e) => onUpdateEpisode({ rawScript: e.target.value })}
+            placeholder="Tempel cerita atau skrip episode ini per baris..."
           />
         </div>
 
@@ -242,14 +243,14 @@ export function ScriptProcessorView({
               onClick={() => handleLocalParse('append')}
             >
               <Wand2 size={15} />
-              Pecah Jadi Shot (Tambah ke Storyboard)
+              Pecah Jadi Shot (Tambah ke {epTag})
             </button>
             <button
               type="button"
               className="btn"
               onClick={() => handleLocalParse('replace')}
             >
-              Ganti Semua Shot dari Naskah Ini
+              Ganti Shot {epTag} dari Naskah Ini
             </button>
           </div>
 

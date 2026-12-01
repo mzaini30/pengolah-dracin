@@ -3,23 +3,40 @@ import {
   Clapperboard,
   FileSpreadsheet,
   FileText,
+  Film,
   MapPin,
   Users,
 } from 'lucide-react';
 import { BatchExportView } from './components/BatchExportView';
 import { ByokModal } from './components/ByokModal';
 import { CastBibleView } from './components/CastBibleView';
+import { EpisodesView } from './components/EpisodesView';
 import { LocationsView } from './components/LocationsView';
+import {
+  NewProjectFlow,
+  type NewProjectDraft,
+} from './components/NewProjectModal';
 import { ScriptProcessorView } from './components/ScriptProcessorView';
 import { StoryboardStudioView } from './components/StoryboardStudioView';
 import { TopBar } from './components/TopBar';
-import { SAMPLE_PROJECTS } from './data/samples';
-import type { ByokConfig, DracinProject, Shot } from './types/dracin';
+import type {
+  ByokConfig,
+  DracinProject,
+  Episode,
+  Shot,
+} from './types/dracin';
 
-type StudioTab = 'storyboard' | 'script' | 'cast' | 'locations' | 'export';
+type StudioTab =
+  | 'episodes'
+  | 'cast'
+  | 'locations'
+  | 'script'
+  | 'storyboard'
+  | 'export';
 
-const STORAGE_PROJECTS_KEY = 'dracin_studio_projects_v1';
-const STORAGE_ACTIVE_ID_KEY = 'dracin_studio_active_project_v1';
+const STORAGE_PROJECTS_KEY = 'dracin_studio_series_v2';
+const STORAGE_ACTIVE_PROJECT_KEY = 'dracin_studio_active_series_v2';
+const STORAGE_ACTIVE_EPISODE_KEY = 'dracin_studio_active_ep_v2';
 const STORAGE_BYOK_KEY = 'dracin_studio_byok_v1';
 
 const DEFAULT_BYOK: ByokConfig = {
@@ -42,12 +59,12 @@ function loadInitialProjects(): DracinProject[] {
     const raw = localStorage.getItem(STORAGE_PROJECTS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DracinProject[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
-    // Fallback to sample projects
+    // Fallback to empty workspace
   }
-  return SAMPLE_PROJECTS;
+  return [];
 }
 
 function loadInitialByok(): ByokConfig {
@@ -63,17 +80,29 @@ function loadInitialByok(): ByokConfig {
 export function App() {
   const [projects, setProjects] = useState<DracinProject[]>(loadInitialProjects);
   const [activeProjectId, setActiveProjectId] = useState<string>(() => {
-    const saved = localStorage.getItem(STORAGE_ACTIVE_ID_KEY);
-    return saved || SAMPLE_PROJECTS[0].id;
+    return localStorage.getItem(STORAGE_ACTIVE_PROJECT_KEY) || '';
+  });
+  const [activeEpisodeId, setActiveEpisodeId] = useState<string>(() => {
+    return localStorage.getItem(STORAGE_ACTIVE_EPISODE_KEY) || '';
   });
   const [byokConfig, setByokConfig] = useState<ByokConfig>(loadInitialByok);
-  const [activeTab, setActiveTab] = useState<StudioTab>('storyboard');
+  const [activeTab, setActiveTab] = useState<StudioTab>('cast');
   const [selectedShotId, setSelectedShotId] = useState<string>('');
+  const [newProjectModalOpen, setNewProjectModalOpen] = useState(false);
   const [byokOpen, setByokOpen] = useState(false);
 
   const activeProject = useMemo(() => {
+    if (projects.length === 0) return null;
     return projects.find((p) => p.id === activeProjectId) ?? projects[0];
   }, [projects, activeProjectId]);
+
+  const activeEpisode = useMemo(() => {
+    if (!activeProject || activeProject.episodes.length === 0) return null;
+    return (
+      activeProject.episodes.find((ep) => ep.id === activeEpisodeId) ??
+      activeProject.episodes[0]
+    );
+  }, [activeProject, activeEpisodeId]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_PROJECTS_KEY, JSON.stringify(projects));
@@ -81,21 +110,86 @@ export function App() {
 
   useEffect(() => {
     if (activeProject) {
-      localStorage.setItem(STORAGE_ACTIVE_ID_KEY, activeProject.id);
+      localStorage.setItem(STORAGE_ACTIVE_PROJECT_KEY, activeProject.id);
+    } else {
+      localStorage.removeItem(STORAGE_ACTIVE_PROJECT_KEY);
     }
   }, [activeProject]);
+
+  useEffect(() => {
+    if (activeEpisode) {
+      localStorage.setItem(STORAGE_ACTIVE_EPISODE_KEY, activeEpisode.id);
+    } else {
+      localStorage.removeItem(STORAGE_ACTIVE_EPISODE_KEY);
+    }
+  }, [activeEpisode]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_BYOK_KEY, JSON.stringify(byokConfig));
   }, [byokConfig]);
 
   useEffect(() => {
-    if (!activeProject) return;
-    const stillExists = activeProject.shots.some((s) => s.id === selectedShotId);
-    if (!stillExists) {
-      setSelectedShotId(activeProject.shots[0]?.id ?? '');
+    if (!activeEpisode) {
+      setSelectedShotId('');
+      return;
     }
-  }, [activeProject, selectedShotId]);
+    const stillExists = activeEpisode.shots.some((s) => s.id === selectedShotId);
+    if (!stillExists) {
+      setSelectedShotId(activeEpisode.shots[0]?.id ?? '');
+    }
+  }, [activeEpisode, selectedShotId]);
+
+  const handleCreateProject = (draft: NewProjectDraft) => {
+    const now = new Date().toISOString();
+    const ep1: Episode = {
+      id: `ep-${Date.now()}-1`,
+      episodeNumber: 1,
+      title: draft.firstEpisodeTitle,
+      notes: '',
+      rawScript: '',
+      shots: [],
+      updatedAt: now,
+    };
+    const nextProj: DracinProject = {
+      id: `proj-${Date.now()}`,
+      title: draft.title,
+      synopsis: draft.synopsis,
+      genre: draft.genre,
+      visualStyle: draft.visualStyle,
+      aspectRatio: draft.aspectRatio,
+      imageTarget: draft.imageTarget,
+      videoTarget: draft.videoTarget,
+      characters: [],
+      locations: [],
+      episodes: [ep1],
+      updatedAt: now,
+    };
+    setProjects((prev) => [nextProj, ...prev]);
+    setActiveProjectId(nextProj.id);
+    setActiveEpisodeId(ep1.id);
+    setSelectedShotId('');
+    setNewProjectModalOpen(false);
+    setActiveTab('cast');
+  };
+
+  const handleImportProject = (imported: DracinProject) => {
+    setProjects((prev) => [imported, ...prev]);
+    setActiveProjectId(imported.id);
+    setActiveEpisodeId(imported.episodes[0]?.id ?? '');
+    setNewProjectModalOpen(false);
+    setActiveTab('storyboard');
+  };
+
+  // Start completely blank when no projects exist
+  if (!activeProject || !activeEpisode) {
+    return (
+      <NewProjectFlow
+        mode="empty-screen"
+        onCreate={handleCreateProject}
+        onImportProject={handleImportProject}
+      />
+    );
+  }
 
   const updateActiveProject = (patch: Partial<DracinProject>) => {
     setProjects((prev) =>
@@ -107,74 +201,99 @@ export function App() {
     );
   };
 
-  const handleCreateProject = () => {
-    const num = projects.length + 1;
-    const newShot: Shot = {
-      id: `shot-${Date.now()}-1`,
-      code: 'SH-01',
-      sceneTitle: 'Adegan 1 — Pembuka',
-      durationSec: 5,
-      beatType: 'hook',
-      characterIds: [],
-      locationId: null,
-      actionId: 'Pemeran utama berdiri di bawah lampu malam yang dramatis dengan tatapan penuh tekad',
-      actionEnOverride: '',
-      dialogue: '',
-      dialogueLang: 'id',
-      sfxAudio: 'tense atmospheric drone',
-      framing: 'MCU',
-      cameraMove: 'DOLLY_IN',
-      motionIntensity: 'moderate',
-      motionSpeed: 'normal',
-      videoMode: 'i2v',
-      lightingOverride: '',
-      customImagePrompt: '',
-      customVideoPrompt: '',
-      copiedImage: false,
-      copiedVideo: false,
-      status: 'draft',
-    };
-    const nextProj: DracinProject = {
-      id: `proj-${Date.now()}`,
-      title: `Proyek Dracin Baru #${num}`,
-      episodeLabel: 'EP 01 — Draft',
-      genre: 'modern_ceo',
-      visualStyle: 'douyin_gloss',
-      aspectRatio: '9:16',
-      imageTarget: 'midjourney',
-      videoTarget: 'kling',
-      rawScript: '',
-      characters: [],
-      locations: [],
-      shots: [newShot],
-      updatedAt: new Date().toISOString(),
-    };
-    setProjects((prev) => [nextProj, ...prev]);
-    setActiveProjectId(nextProj.id);
-    setSelectedShotId(newShot.id);
-    setActiveTab('script');
+  const updateEpisode = (episodeId: string, patch: Partial<Episode>) => {
+    updateActiveProject({
+      episodes: activeProject.episodes.map((ep) =>
+        ep.id === episodeId
+          ? { ...ep, ...patch, updatedAt: new Date().toISOString() }
+          : ep,
+      ),
+    });
   };
 
   const handleDeleteProject = (id: string) => {
-    if (projects.length <= 1) return;
     const next = projects.filter((p) => p.id !== id);
     setProjects(next);
-    if (activeProjectId === id) {
+    if (next.length > 0) {
       setActiveProjectId(next[0].id);
+      setActiveEpisodeId(next[0].episodes[0]?.id ?? '');
+    } else {
+      setActiveProjectId('');
+      setActiveEpisodeId('');
+    }
+  };
+
+  const handleAddEpisode = () => {
+    const maxNum = activeProject.episodes.reduce(
+      (max, ep) => Math.max(max, ep.episodeNumber),
+      0,
+    );
+    const nextNum = maxNum + 1;
+    const newEp: Episode = {
+      id: `ep-${Date.now()}-${nextNum}`,
+      episodeNumber: nextNum,
+      title: `Episode ${nextNum}`,
+      notes: '',
+      rawScript: '',
+      shots: [],
+      updatedAt: new Date().toISOString(),
+    };
+    updateActiveProject({
+      episodes: [...activeProject.episodes, newEp],
+    });
+    setActiveEpisodeId(newEp.id);
+    setSelectedShotId('');
+    setActiveTab('script');
+  };
+
+  const handleDuplicateEpisode = (episodeId: string) => {
+    const src = activeProject.episodes.find((ep) => ep.id === episodeId);
+    if (!src) return;
+    const maxNum = activeProject.episodes.reduce(
+      (max, ep) => Math.max(max, ep.episodeNumber),
+      0,
+    );
+    const nextNum = maxNum + 1;
+    const dup: Episode = {
+      ...src,
+      id: `ep-${Date.now()}-${nextNum}`,
+      episodeNumber: nextNum,
+      title: `${src.title} (Salinan)`,
+      shots: src.shots.map((s, idx) => ({
+        ...s,
+        id: `shot-${Date.now()}-${idx}`,
+        copiedImage: false,
+        copiedVideo: false,
+        status: 'draft',
+      })),
+      updatedAt: new Date().toISOString(),
+    };
+    updateActiveProject({
+      episodes: [...activeProject.episodes, dup],
+    });
+    setActiveEpisodeId(dup.id);
+  };
+
+  const handleDeleteEpisode = (episodeId: string) => {
+    if (activeProject.episodes.length <= 1) return;
+    const nextEps = activeProject.episodes.filter((ep) => ep.id !== episodeId);
+    updateActiveProject({ episodes: nextEps });
+    if (activeEpisodeId === episodeId) {
+      setActiveEpisodeId(nextEps[0]?.id ?? '');
     }
   };
 
   const handleUpdateShot = (shotId: string, patch: Partial<Shot>) => {
-    updateActiveProject({
-      shots: activeProject.shots.map((s) =>
+    updateEpisode(activeEpisode.id, {
+      shots: activeEpisode.shots.map((s) =>
         s.id === shotId ? { ...s, ...patch } : s,
       ),
     });
   };
 
   const handleAddShot = () => {
-    const idx = activeProject.shots.length + 1;
-    const lastShot = activeProject.shots[activeProject.shots.length - 1];
+    const idx = activeEpisode.shots.length + 1;
+    const lastShot = activeEpisode.shots[activeEpisode.shots.length - 1];
     const nextShot: Shot = {
       id: `shot-${Date.now()}-${idx}`,
       code: `SH-${String(idx).padStart(2, '0')}`,
@@ -200,14 +319,16 @@ export function App() {
       copiedVideo: false,
       status: 'draft',
     };
-    updateActiveProject({ shots: [...activeProject.shots, nextShot] });
+    updateEpisode(activeEpisode.id, {
+      shots: [...activeEpisode.shots, nextShot],
+    });
     setSelectedShotId(nextShot.id);
   };
 
   const handleDuplicateShot = (shotId: string) => {
-    const idx = activeProject.shots.findIndex((s) => s.id === shotId);
+    const idx = activeEpisode.shots.findIndex((s) => s.id === shotId);
     if (idx === -1) return;
-    const src = activeProject.shots[idx];
+    const src = activeEpisode.shots[idx];
     const copy: Shot = {
       ...src,
       id: `shot-${Date.now()}-dup`,
@@ -215,49 +336,49 @@ export function App() {
       copiedVideo: false,
       status: 'draft',
     };
-    const next = [...activeProject.shots];
+    const next = [...activeEpisode.shots];
     next.splice(idx + 1, 0, copy);
-    updateActiveProject({ shots: renumberShots(next) });
+    updateEpisode(activeEpisode.id, { shots: renumberShots(next) });
     setSelectedShotId(copy.id);
   };
 
   const handleDeleteShot = (shotId: string) => {
-    if (activeProject.shots.length <= 1) return;
+    if (activeEpisode.shots.length <= 1) return;
     const next = renumberShots(
-      activeProject.shots.filter((s) => s.id !== shotId),
+      activeEpisode.shots.filter((s) => s.id !== shotId),
     );
-    updateActiveProject({ shots: next });
+    updateEpisode(activeEpisode.id, { shots: next });
     if (selectedShotId === shotId) {
       setSelectedShotId(next[0]?.id ?? '');
     }
   };
 
   const handleMoveShot = (shotId: string, direction: -1 | 1) => {
-    const idx = activeProject.shots.findIndex((s) => s.id === shotId);
+    const idx = activeEpisode.shots.findIndex((s) => s.id === shotId);
     const target = idx + direction;
-    if (idx < 0 || target < 0 || target >= activeProject.shots.length) return;
-    const next = [...activeProject.shots];
+    if (idx < 0 || target < 0 || target >= activeEpisode.shots.length) return;
+    const next = [...activeEpisode.shots];
     const [removed] = next.splice(idx, 1);
     next.splice(target, 0, removed);
-    updateActiveProject({ shots: renumberShots(next) });
+    updateEpisode(activeEpisode.id, { shots: renumberShots(next) });
   };
 
   const handleApplyParsedShots = (shots: Shot[], mode: 'replace' | 'append') => {
     const combined =
-      mode === 'replace' ? shots : [...activeProject.shots, ...shots];
+      mode === 'replace' ? shots : [...activeEpisode.shots, ...shots];
     const numbered = renumberShots(combined);
-    updateActiveProject({ shots: numbered });
+    updateEpisode(activeEpisode.id, { shots: numbered });
     if (shots[0]) {
       setSelectedShotId(shots[0].id);
       setActiveTab('storyboard');
     }
   };
 
-  const completedCount = activeProject.shots.filter(
+  const completedCount = activeEpisode.shots.filter(
     (s) => s.copiedImage && s.copiedVideo,
   ).length;
-  const totalShots = activeProject.shots.length;
-  const totalSec = activeProject.shots.reduce((acc, s) => acc + s.durationSec, 0);
+  const totalShots = activeEpisode.shots.length;
+  const totalSec = activeEpisode.shots.reduce((acc, s) => acc + s.durationSec, 0);
   const pct = totalShots > 0 ? Math.round((completedCount / totalShots) * 100) : 0;
 
   return (
@@ -265,8 +386,15 @@ export function App() {
       <TopBar
         projects={projects}
         activeProject={activeProject}
-        onSelectProject={setActiveProjectId}
-        onCreateProject={handleCreateProject}
+        activeEpisode={activeEpisode}
+        onSelectProject={(id) => {
+          setActiveProjectId(id);
+          const proj = projects.find((p) => p.id === id);
+          setActiveEpisodeId(proj?.episodes[0]?.id ?? '');
+        }}
+        onSelectEpisode={setActiveEpisodeId}
+        onCreateProject={() => setNewProjectModalOpen(true)}
+        onCreateEpisode={handleAddEpisode}
         onDeleteProject={handleDeleteProject}
         onUpdateProject={updateActiveProject}
         onOpenByok={() => setByokOpen(true)}
@@ -279,23 +407,12 @@ export function App() {
             type="button"
             role="tab"
             className="mode-tab"
-            aria-selected={activeTab === 'storyboard'}
-            onClick={() => setActiveTab('storyboard')}
+            aria-selected={activeTab === 'episodes'}
+            onClick={() => setActiveTab('episodes')}
           >
-            <Clapperboard size={15} />
-            Storyboard &amp; Prompt
-            <span className="tab-count">{totalShots}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            className="mode-tab"
-            aria-selected={activeTab === 'script'}
-            onClick={() => setActiveTab('script')}
-          >
-            <FileText size={15} />
-            Pengolah Naskah
+            <Film size={15} />
+            Episode
+            <span className="tab-count">{activeProject.episodes.length}</span>
           </button>
 
           <button
@@ -326,6 +443,29 @@ export function App() {
             type="button"
             role="tab"
             className="mode-tab"
+            aria-selected={activeTab === 'script'}
+            onClick={() => setActiveTab('script')}
+          >
+            <FileText size={15} />
+            Pengolah Naskah
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            className="mode-tab"
+            aria-selected={activeTab === 'storyboard'}
+            onClick={() => setActiveTab('storyboard')}
+          >
+            <Clapperboard size={15} />
+            Storyboard &amp; Prompt
+            <span className="tab-count">{totalShots}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            className="mode-tab"
             aria-selected={activeTab === 'export'}
             onClick={() => setActiveTab('export')}
           >
@@ -336,9 +476,16 @@ export function App() {
 
         <div className="progress-strip" aria-label="Progres penyalinan prompt">
           <span className="progress-label">
-            Est. {totalSec}s · {completedCount}/{totalShots} Shot Lengkap
+            EP {String(activeEpisode.episodeNumber).padStart(2, '0')} · {totalSec}s ·{' '}
+            {completedCount}/{totalShots} Lengkap
           </span>
-          <div className="progress-bar-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div
+            className="progress-bar-track"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
             <div
               className="progress-bar-fill"
               style={{ transform: `scaleX(${pct / 100})` }}
@@ -348,26 +495,19 @@ export function App() {
       </nav>
 
       <main className="workspace-main">
-        {activeTab === 'storyboard' && (
-          <StoryboardStudioView
+        {activeTab === 'episodes' && (
+          <EpisodesView
             project={activeProject}
-            selectedShotId={selectedShotId}
-            onSelectShot={setSelectedShotId}
-            onUpdateShot={handleUpdateShot}
-            onAddShot={handleAddShot}
-            onDuplicateShot={handleDuplicateShot}
-            onDeleteShot={handleDeleteShot}
-            onMoveShot={handleMoveShot}
-          />
-        )}
-
-        {activeTab === 'script' && (
-          <ScriptProcessorView
-            project={activeProject}
-            byokConfig={byokConfig}
+            activeEpisodeId={activeEpisode.id}
+            onSelectEpisode={(epId, targetTab) => {
+              setActiveEpisodeId(epId);
+              if (targetTab) setActiveTab(targetTab);
+            }}
+            onAddEpisode={handleAddEpisode}
+            onUpdateEpisode={updateEpisode}
+            onDuplicateEpisode={handleDuplicateEpisode}
+            onDeleteEpisode={handleDeleteEpisode}
             onUpdateProject={updateActiveProject}
-            onApplyShots={handleApplyParsedShots}
-            onOpenByok={() => setByokOpen(true)}
           />
         )}
 
@@ -385,17 +525,40 @@ export function App() {
           />
         )}
 
+        {activeTab === 'script' && (
+          <ScriptProcessorView
+            project={activeProject}
+            episode={activeEpisode}
+            byokConfig={byokConfig}
+            onUpdateEpisode={(patch) => updateEpisode(activeEpisode.id, patch)}
+            onApplyShots={handleApplyParsedShots}
+            onOpenByok={() => setByokOpen(true)}
+          />
+        )}
+
+        {activeTab === 'storyboard' && (
+          <StoryboardStudioView
+            project={activeProject}
+            episode={activeEpisode}
+            selectedShotId={selectedShotId}
+            onSelectShot={setSelectedShotId}
+            onUpdateShot={handleUpdateShot}
+            onAddShot={handleAddShot}
+            onDuplicateShot={handleDuplicateShot}
+            onDeleteShot={handleDeleteShot}
+            onMoveShot={handleMoveShot}
+            onGoToScript={() => setActiveTab('script')}
+          />
+        )}
+
         {activeTab === 'export' && (
           <BatchExportView
             project={activeProject}
-            onImportProject={(imported) => {
-              setProjects((prev) => [imported, ...prev]);
-              setActiveProjectId(imported.id);
-              setActiveTab('storyboard');
-            }}
+            episode={activeEpisode}
+            onImportProject={handleImportProject}
             onResetCopyFlags={() =>
-              updateActiveProject({
-                shots: activeProject.shots.map((s) => ({
+              updateEpisode(activeEpisode.id, {
+                shots: activeEpisode.shots.map((s) => ({
                   ...s,
                   copiedImage: false,
                   copiedVideo: false,
@@ -406,6 +569,15 @@ export function App() {
           />
         )}
       </main>
+
+      {newProjectModalOpen && (
+        <NewProjectFlow
+          mode="modal"
+          onCreate={handleCreateProject}
+          onImportProject={handleImportProject}
+          onCancel={() => setNewProjectModalOpen(false)}
+        />
+      )}
 
       <ByokModal
         open={byokOpen}

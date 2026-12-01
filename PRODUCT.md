@@ -25,7 +25,7 @@ Unlike generic single-box prompt writers, this studio enforces dracin-specific c
 ## Operating Context
 
 - Users work in Indonesian (or mixed ID/EN/CN drama terms) and need clean English cinematic prompts tailored to external generator syntax.
-- Typical workflow: define genre/era & target AI platforms -> build Character Bible & Location Sets -> paste or break down a dracin script/synopsis into shots -> fine-tune camera, lighting, pose/action, and motion -> copy Image Prompt first, generate frame externally, then copy paired Video Motion Prompt -> track copied/done status across dozens of shots and batch-export production sheets.
+- Typical workflow: start from a blank workspace -> create a Dracin Project (series) with genre, visual style, and target AI generators -> define shared Character Bible & Location Sets at the project level -> create multiple Episodes (EP 01, EP 02, EP 03...) under that project -> process each episode's script into shots -> fine-tune framing & camera motion -> copy paired Image + Video prompts and track completion per episode.
 - Works 100% locally out of the box with preloaded dracin sample projects and deterministic bilingual trope/cinematography compilation; optional BYOK LLM enhancement may be configured by the user in browser storage.
 
 ## Capabilities and Constraints

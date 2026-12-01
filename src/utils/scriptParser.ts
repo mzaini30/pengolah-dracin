@@ -182,11 +182,12 @@ export function parseIndonesianScriptToShots(
 
 export async function enhanceScriptWithByok(
   project: DracinProject,
+  rawScript: string,
   config: ByokConfig,
 ): Promise<Array<{ sceneTitle: string; actionId: string; actionEn: string; dialogue: string; framing: FramingId; cameraMove: CameraMoveId }>> {
   const systemPrompt = `You are a Chinese short-drama (dracin) storyboard director. Convert the Indonesian script/synopsis into JSON array of shots. Each item MUST have: sceneTitle, actionId (Indonesian summary), actionEn (cinematic English action description), dialogue (if any), framing (one of ECU, CU, MCU, MS, TWO_SHOT, OTS, WIDE, LOW_ANGLE, HIGH_ANGLE, DUTCH), cameraMove (one of STATIC, DOLLY_IN, DOLLY_OUT, PAN_LEFT, PAN_RIGHT, ORBIT, CRANE_UP, TRACKING, HANDHELD, WHIP_PAN). Return ONLY raw JSON array.`;
 
-  const userPrompt = `Genre: ${project.genre}\nCharacters: ${project.characters.map((c) => c.name).join(', ')}\nScript:\n${project.rawScript}`;
+  const userPrompt = `Genre: ${project.genre}\nCharacters: ${project.characters.map((c) => c.name).join(', ')}\nScript:\n${rawScript}`;
 
   if (config.provider === 'gemini') {
     const model = config.model || 'gemini-2.5-flash';

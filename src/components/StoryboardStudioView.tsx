@@ -24,6 +24,7 @@ import type {
   BeatType,
   CameraMoveId,
   DracinProject,
+  Episode,
   FramingId,
   Shot,
 } from '../types/dracin';
@@ -31,6 +32,7 @@ import { compileShotPrompts } from '../utils/promptCompiler';
 
 interface StoryboardStudioViewProps {
   project: DracinProject;
+  episode: Episode;
   selectedShotId: string;
   onSelectShot: (id: string) => void;
   onUpdateShot: (shotId: string, patch: Partial<Shot>) => void;
@@ -38,6 +40,7 @@ interface StoryboardStudioViewProps {
   onDuplicateShot: (shotId: string) => void;
   onDeleteShot: (shotId: string) => void;
   onMoveShot: (shotId: string, direction: -1 | 1) => void;
+  onGoToScript: () => void;
 }
 
 const BEAT_LABELS: Record<BeatType, string> = {
@@ -51,6 +54,7 @@ const BEAT_LABELS: Record<BeatType, string> = {
 
 export function StoryboardStudioView({
   project,
+  episode,
   selectedShotId,
   onSelectShot,
   onUpdateShot,
@@ -58,6 +62,7 @@ export function StoryboardStudioView({
   onDuplicateShot,
   onDeleteShot,
   onMoveShot,
+  onGoToScript,
 }: StoryboardStudioViewProps) {
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'done'>('all');
   const [recentCopy, setRecentCopy] = useState<
@@ -65,16 +70,16 @@ export function StoryboardStudioView({
   >(null);
 
   const filteredShots = useMemo(() => {
-    return project.shots.filter((s) => {
+    return episode.shots.filter((s) => {
       const isDone = s.copiedImage && s.copiedVideo;
       if (filterStatus === 'pending') return !isDone;
       if (filterStatus === 'done') return isDone;
       return true;
     });
-  }, [project.shots, filterStatus]);
+  }, [episode.shots, filterStatus]);
 
   const activeShot =
-    project.shots.find((s) => s.id === selectedShotId) ?? project.shots[0];
+    episode.shots.find((s) => s.id === selectedShotId) ?? episode.shots[0];
 
   const compiled = useMemo(() => {
     if (!activeShot) return null;
@@ -134,18 +139,27 @@ export function StoryboardStudioView({
     return (
       <div className="page-container">
         <div className="empty-state">
-          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-            Belum ada shot di storyboard episode ini.
+          <strong style={{ fontSize: 16 }}>
+            EP {String(episode.episodeNumber).padStart(2, '0')} — {episode.title} belum memiliki shot
+          </strong>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', maxWidth: '56ch' }}>
+            Mulai dengan menulis atau menempel naskah di Pengolah Naskah untuk memecah adegan
+            otomatis, atau tambah shot pertama secara manual di sini.
           </p>
-          <button type="button" className="btn btn-primary" onClick={onAddShot}>
-            <Plus size={15} /> Tambah Shot Pertama
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+            <button type="button" className="btn btn-primary" onClick={onGoToScript}>
+              Buka Pengolah Naskah
+            </button>
+            <button type="button" className="btn" onClick={onAddShot}>
+              <Plus size={15} /> Tambah Shot Manual
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  const activeIndex = project.shots.findIndex((s) => s.id === activeShot.id);
+  const activeIndex = episode.shots.findIndex((s) => s.id === activeShot.id);
 
   return (
     <div className="studio-grid">
@@ -154,7 +168,7 @@ export function StoryboardStudioView({
         <div className="pane-header">
           <h2 className="pane-title">
             <Layers size={15} />
-            Urutan Shot ({project.shots.length})
+            Urutan Shot ({episode.shots.length})
           </h2>
           <button
             type="button"
@@ -269,7 +283,7 @@ export function StoryboardStudioView({
             <button
               type="button"
               className="btn btn-xs"
-              disabled={activeIndex >= project.shots.length - 1}
+              disabled={activeIndex >= episode.shots.length - 1}
               onClick={() => onMoveShot(activeShot.id, 1)}
               title="Turunkan urutan shot"
               aria-label="Turunkan urutan shot"
@@ -285,7 +299,7 @@ export function StoryboardStudioView({
             >
               <CopyPlus size={12} />
             </button>
-            {project.shots.length > 1 && (
+            {episode.shots.length > 1 && (
               <button
                 type="button"
                 className="btn btn-xs btn-danger"

@@ -8,6 +8,7 @@ import {
 import type {
   AspectRatio,
   DracinProject,
+  Episode,
   GenrePresetId,
   ImageTargetId,
   VideoTargetId,
@@ -17,8 +18,11 @@ import type {
 interface TopBarProps {
   projects: DracinProject[];
   activeProject: DracinProject;
+  activeEpisode: Episode;
   onSelectProject: (id: string) => void;
+  onSelectEpisode: (id: string) => void;
   onCreateProject: () => void;
+  onCreateEpisode: () => void;
   onDeleteProject: (id: string) => void;
   onUpdateProject: (patch: Partial<DracinProject>) => void;
   onOpenByok: () => void;
@@ -30,8 +34,11 @@ const ASPECT_RATIOS: AspectRatio[] = ['9:16', '16:9', '3:4', '1:1'];
 export function TopBar({
   projects,
   activeProject,
+  activeEpisode,
   onSelectProject,
+  onSelectEpisode,
   onCreateProject,
+  onCreateEpisode,
   onDeleteProject,
   onUpdateProject,
   onOpenByok,
@@ -45,7 +52,9 @@ export function TopBar({
         </div>
         <div className="brand-title-group">
           <span className="brand-name">Dracin Prompt Studio</span>
-          <span className="brand-sub">{activeProject.episodeLabel}</span>
+          <span className="brand-sub">
+            {activeProject.title} · EP {String(activeEpisode.episodeNumber).padStart(2, '0')}
+          </span>
         </div>
       </div>
 
@@ -70,19 +79,41 @@ export function TopBar({
             onClick={onCreateProject}
             title="Buat proyek dracin baru"
           >
-            <Plus size={13} /> Baru
+            <Plus size={13} /> Proyek
           </button>
-          {projects.length > 1 && (
-            <button
-              type="button"
-              className="btn btn-xs btn-danger"
-              onClick={() => onDeleteProject(activeProject.id)}
-              title="Hapus proyek ini"
-              aria-label="Hapus proyek ini"
-            >
-              <Trash2 size={12} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn-xs btn-danger"
+            onClick={() => onDeleteProject(activeProject.id)}
+            title="Hapus proyek ini"
+            aria-label="Hapus proyek ini"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+
+        <div className="control-group">
+          <span className="control-group-label">Episode</span>
+          <select
+            aria-label="Pilih episode"
+            className="select-inline"
+            value={activeEpisode.id}
+            onChange={(e) => onSelectEpisode(e.target.value)}
+          >
+            {activeProject.episodes.map((ep) => (
+              <option key={ep.id} value={ep.id}>
+                EP {String(ep.episodeNumber).padStart(2, '0')} — {ep.title}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-xs"
+            onClick={onCreateEpisode}
+            title="Tambah episode baru di proyek ini"
+          >
+            <Plus size={13} /> Ep
+          </button>
         </div>
 
         <div className="control-group">
